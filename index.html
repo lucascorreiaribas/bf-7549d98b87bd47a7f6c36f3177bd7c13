@@ -50,8 +50,12 @@
         const S = crypto.subtle, STORE = 'bfn-key';
         const $ = (id) => document.getElementById(id);
         let files;
-        const load = () => files ??= Promise.all(['app.js.bin', 'app.wasm.bin'].map((n) =>
-            fetch(n + '?b=c771fe144ea5019abe34df39657d467e8353fed2').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })));
+        // version.json (never cached) names the deploy, so a new password or build is never mixed
+        // with files the browser kept from the previous one.
+        const deploy = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+            .then((r) => r.ok ? r.json() : {}).then((v) => v.deploy || v.build || '').catch(() => '');
+        const load = () => files ??= deploy().then((d) => Promise.all(['app.js.bin', 'app.wasm.bin'].map((n) =>
+            fetch(n + '?d=' + d).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }))));
         async function keyFrom(pw, salt) {
             const base = await S.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
             return S.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base,
