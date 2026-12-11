@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta name="robots" content="noindex, nofollow">
+    <meta charset="utf-8">
+    <title>Brasfoot Next</title>
+    <meta http-equiv="Cache-Control" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
+    <style>
+        html, body { overflow: hidden; margin: 0; padding: 0; width: 100%; height: 100%; background: #0f172a; }
+        #update_banner { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+            padding: 10px 14px 10px 18px; gap: 14px; align-items: center; background: #1e293b; color: #e2e8f0;
+            border: 1px solid #334155; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+            font: 14px system-ui, sans-serif; z-index: 10; }
+        #update_banner button { background: #f59e0b; color: #0f172a; border: 0; border-radius: 6px;
+            padding: 6px 12px; font-weight: 600; cursor: pointer; }
+        #the_canvas_id { width: 100%; height: 100%; display: none; }
+        #gate { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            font: 16px system-ui, -apple-system, sans-serif; color: #e2e8f0; padding: 20px; box-sizing: border-box; }
+        #gate form { width: 100%; max-width: 340px; display: grid; gap: 12px; text-align: center; }
+        #gate h1 { margin: 0 0 4px; font-size: 26px; }
+        #gate input[type=password] { font-size: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid #334155;
+            background: #1e293b; color: #e2e8f0; }
+        #gate button { font-size: 16px; padding: 12px; border: 0; border-radius: 8px; background: #3b82f6;
+            color: #fff; font-weight: 600; cursor: pointer; }
+        #gate button:disabled { opacity: .6; }
+        #gate label { font-size: 14px; color: #94a3b8; display: flex; gap: 8px; justify-content: center; align-items: center; }
+        #msg { min-height: 20px; font-size: 14px; color: #fca5a5; }
+    </style>
+</head>
+<body>
+    <div id="gate">
+        <form id="f">
+            <h1>Brasfoot Next</h1>
+            <input id="pw" type="password" placeholder="Senha" autocomplete="current-password" autofocus>
+            <label><input id="keep" type="checkbox" checked> Lembrar neste aparelho</label>
+            <button id="go" type="submit">Entrar</button>
+            <div id="msg"></div>
+        </form>
+    </div>
+    <canvas id="the_canvas_id"></canvas>
+    <div id="update_banner">
+        <span>Nova versão do Brasfoot Next disponível. Salve o jogo e recarregue.</span>
+        <button onclick="location.reload()">Recarregar</button>
+    </div>
+    <script type="module">
+        // The game files are encrypted (AES-GCM, key from the password by PBKDF2): without the
+        // password they are useless, even to someone who opens the repository.
+        const S = crypto.subtle, STORE = 'bfn-key';
+        const $ = (id) => document.getElementById(id);
+        let files;
+        const load = () => files ??= Promise.all(['app.js.bin', 'app.wasm.bin'].map((n) =>
+            fetch(n + '?b=c771fe144ea5019abe34df39657d467e8353fed2').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })));
+        async function keyFrom(pw, salt) {
+            const base = await S.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+            return S.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base,
+                { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+        }
+        const open = (key, buf) => S.decrypt({ name: 'AES-GCM', iv: new Uint8Array(buf, 16, 12) }, key, new Uint8Array(buf, 28));
+        async function start(key) {
+            const [js, wasm] = await load();
+            const [jsPlain, wasmPlain] = await Promise.all([open(key, js), open(key, wasm)]);
+            const jsUrl = URL.createObjectURL(new Blob([jsPlain], { type: 'text/javascript' }));
+            const wasmUrl = URL.createObjectURL(new Blob([wasmPlain], { type: 'application/wasm' }));
+            $('gate').remove();
+            $('the_canvas_id').style.display = 'block';
+            const bindings = await import(jsUrl);
+            const w = await bindings.default({ module_or_path: wasmUrl });
+            window.wasmBindings = bindings;
+            dispatchEvent(new CustomEvent('TrunkApplicationStarted', { detail: { wasm: w } }));
+        }
+        // A key remembered on this device: the stored key is tied to the salt of the files.
+        (async () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+                if (!saved) return;
+                const [js] = await load();
+                const salt = Array.from(new Uint8Array(js, 0, 16)).join(',');
+                if (saved.salt !== salt) return;
+                const key = await S.importKey('jwk', saved.jwk, { name: 'AES-GCM' }, false, ['decrypt']);
+                await start(key);
+            } catch (e) { try { localStorage.removeItem(STORE); } catch (_) {} }
+        })();
+        $('f').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            $('go').disabled = true; $('msg').textContent = 'Abrindo...'; $('msg').style.color = '#94a3b8';
+            try {
+                const [js] = await load();
+                const salt = new Uint8Array(js, 0, 16);
+                const key = await keyFrom($('pw').value, salt);
+                try { await open(key, js); } catch (_) { throw new Error('senha'); }
+                if ($('keep').checked) {
+                    try { localStorage.setItem(STORE, JSON.stringify({ salt: Array.from(salt).join(','), jwk: await S.exportKey('jwk', key) })); } catch (_) {}
+                }
+                await start(key);
+            } catch (err) {
+                $('go').disabled = false; $('msg').style.color = '#fca5a5';
+                $('msg').textContent = err.message === 'senha' ? 'Senha errada.' : 'Não foi possível abrir: ' + err.message;
+            }
+        });
+    </script>
+    <script>
+        // An open tab asks for version.json now and then and offers a reload when the site moved on.
+        (function () {
+            var build = "c771fe144ea5019abe34df39657d467e8353fed2";
+            if (build.indexOf("__") === 0) return;
+            function check() {
+                fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (v) { if (v && v.build && v.build !== build) document.getElementById("update_banner").style.display = "flex"; })
+                    .catch(function () {});
+            }
+            setInterval(check, 5 * 60 * 1000);
+            document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
+        })();
+    </script>
+</body>
+</html>
