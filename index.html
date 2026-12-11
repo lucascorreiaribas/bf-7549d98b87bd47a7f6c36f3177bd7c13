@@ -105,18 +105,35 @@
         });
     </script>
     <script>
-        // An open tab asks for version.json now and then and offers a reload when the site moved on.
+        // An open page (also the app on the iPhone home screen, which iOS resumes without
+        // reloading) asks for version.json, never cached, on opening, on coming back and every
+        // 5 minutes. When the site moved on it goes to "./?v=<deploy>": a new address, so neither
+        // the browser nor GitHub's 10-minute cache can hand back the old page. Before the game
+        // starts it goes at once; during a game it offers a button, so nothing unsaved is lost.
         (function () {
-            var build = "0ba6dd4232e3222b631afc2e254ec6267d56fd35";
+            var build = "0ba6dd4232e3222b631afc2e254ec6267d56fd35", deploy = "0be0c278d7bba182";
             if (build.indexOf("__") === 0) return;
+            var target = null;
+            function go() { location.replace("./?v=" + encodeURIComponent(target)); }
             function check() {
                 fetch("version.json?t=" + Date.now(), { cache: "no-store" })
                     .then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (v) { if (v && v.build && v.build !== build) document.getElementById("update_banner").style.display = "flex"; })
+                    .then(function (v) {
+                        if (!v) return;
+                        var moved = (v.build && v.build !== build) || (deploy.indexOf("__") !== 0 && v.deploy && v.deploy !== deploy);
+                        if (!moved) return;
+                        target = v.deploy || v.build;
+                        if (new URLSearchParams(location.search).get("v") === target) return; // no loop
+                        if (document.getElementById("gate")) go();
+                        else document.getElementById("update_banner").style.display = "flex";
+                    })
                     .catch(function () {});
             }
+            document.querySelector("#update_banner button").onclick = function () { target ? go() : location.reload(); };
+            check();
             setInterval(check, 5 * 60 * 1000);
             document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
+            window.addEventListener("pageshow", function (e) { if (e.persisted) check(); });
         })();
     </script>
 </body>
