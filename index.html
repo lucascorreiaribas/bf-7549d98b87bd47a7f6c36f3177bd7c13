@@ -107,7 +107,7 @@
     <script>
         // An open tab asks for version.json now and then and offers a reload when the site moved on.
         (function () {
-            var build = "c771fe144ea5019abe34df39657d467e8353fed2";
+            var build = "9b04e7ed7a7e04e90ecae3cfcba55f3a401bdb40";
             if (build.indexOf("__") === 0) return;
             function check() {
                 fetch("version.json?t=" + Date.now(), { cache: "no-store" })
