@@ -5,17 +5,25 @@
     <meta charset="utf-8">
     <title>Next</title>
     <meta http-equiv="Cache-Control" content="no-cache">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0b111e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Next">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>">
     <style>
-        html, body { overflow: hidden; margin: 0; padding: 0; width: 100%; height: 100%; background: #0f172a; }
+        html, body { overflow: hidden; margin: 0; padding: 0; width: 100%; height: 100%; background: #0b111e; overscroll-behavior: none; }
+        body { box-sizing: border-box; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
         #update_banner { display: none; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
             padding: 10px 14px 10px 18px; gap: 14px; align-items: center; background: #1e293b; color: #e2e8f0;
             border: 1px solid #334155; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45);
             font: 14px system-ui, sans-serif; z-index: 10; }
         #update_banner button { background: #f59e0b; color: #0f172a; border: 0; border-radius: 6px;
             padding: 6px 12px; font-weight: 600; cursor: pointer; }
-        #the_canvas_id { width: 100%; height: 100%; display: none; }
+        #the_canvas_id { width: 100%; height: 100%; display: none; touch-action: none; }
         #gate { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
             font: 16px system-ui, -apple-system, sans-serif; color: #e2e8f0; padding: 20px; box-sizing: border-box; }
         #gate form { width: 100%; max-width: 340px; display: grid; gap: 12px; text-align: center; }
@@ -111,7 +119,7 @@
         // the browser nor GitHub's 10-minute cache can hand back the old page. Before the game
         // starts it goes at once; during a game it offers a button, so nothing unsaved is lost.
         (function () {
-            var build = "e5de83eace6659d8e50dd784d821841f0a63c3ba", deploy = "c5442167680b2656";
+            var build = "77a910d893f3bf94a3493f60dde33548a612279a", deploy = "5810bf977416c3e5";
             if (build.indexOf("__") === 0) return;
             var target = null;
             function go() { location.replace("./?v=" + encodeURIComponent(target)); }
