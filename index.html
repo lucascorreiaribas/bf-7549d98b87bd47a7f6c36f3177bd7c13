@@ -38,6 +38,7 @@
     </style>
 </head>
 <body>
+    <div id="safe_top" style="position: fixed; top: 0; left: 0; width: 1px; height: env(safe-area-inset-top, 0px); pointer-events: none; visibility: hidden"></div>
     <div id="gate">
         <form id="f">
             <h1>Next</h1>
@@ -119,7 +120,7 @@
         // the browser nor GitHub's 10-minute cache can hand back the old page. Before the game
         // starts it goes at once; during a game it offers a button, so nothing unsaved is lost.
         (function () {
-            var build = "8d5537a", deploy = "f82f2b82d0db7632";
+            var build = "5e91e93", deploy = "97dd4e86de97ef9e";
             if (build.indexOf("__") === 0) return;
             var target = null;
             function go() { location.replace("./?v=" + encodeURIComponent(target)); }
