@@ -1,6 +1,6 @@
 {
-  "name": "Next",
-  "short_name": "Next",
+  "name": "Clube Manager",
+  "short_name": "CM",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
